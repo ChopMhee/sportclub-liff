@@ -738,34 +738,33 @@
     }
 
     // ---------- ส่งใบเสร็จ ----------
-    // ส่งทีละรูป (1 รูป = 1 แถวในชีต) ถ้าพังกลางทาง รูปที่ส่งแล้วถูกเอาออก กดส่งใหม่จะส่งเฉพาะที่เหลือ
+    // ส่งทุกรูปในครั้งเดียว = 1 แถวในชีต (ADR 0009) · ถ้าส่งไม่สำเร็จ รูปยังอยู่ครบ กดส่งใหม่ได้เลย
     async function submitReceipt() {
       if (state.images.length === 0) return;
       $('err-upload').textContent = '';
       setSubmitEnabled(false);
       $('btn-rotate').disabled = true;
       $('submit-spinner').classList.remove('hidden');
-      const total = state.images.length;
-      let done = 0;
+      $('submit-text').textContent = 'กำลังส่ง ' + state.images.length + ' ใบ...';
       try {
-        while (state.images.length > 0) {
-          $('submit-text').textContent = total > 1 ? 'กำลังส่ง ' + (done + 1) + '/' + total + '...' : 'กำลังส่งใบเสร็จ...';
-          const image = state.images[0];
-          await api('receipt', { phone: state.phoneRaw, consent: state.consentAccepted, image: image.data });
-          if (!state.firstSentImage) state.firstSentImage = image.data;
-          state.images.shift();
-          state.sentCount += 1;
-          done += 1;
-        }
+        await api('receipt', {
+          phone: state.phoneRaw,
+          consent: state.consentAccepted,
+          images: state.images.map((image) => image.data),
+        });
+        state.firstSentImage = state.images[0].data;
+        state.sentCount = state.images.length;
+        state.images = [];
         showSuccess();
       } catch (err) {
-        state.current = 0;
-        renderImages();
-        $('err-upload').textContent = (done > 0 ? 'ส่งแล้ว ' + done + ' ใบ · ' : '') + err.message + ' (กดส่งอีกครั้งเพื่อส่งใบที่เหลือ)';
+        $('err-upload').textContent = err.message + ' (กดส่งอีกครั้ง)';
       } finally {
         $('btn-rotate').disabled = false;
         $('submit-spinner').classList.add('hidden');
-        if (state.images.length > 0) $('submit-text').textContent = submitLabel();
+        if (state.images.length > 0) {
+          $('submit-text').textContent = submitLabel();
+          setSubmitEnabled(true);
+        }
       }
     }
 
