@@ -6,8 +6,6 @@
   <meta name="theme-color" content="#005AAA" />
   <title>สะสมแต้ม</title>
 
-  <!-- LINE LIFF SDK -->
-  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
   <!-- ฟอนต์ Prompt -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -150,27 +148,6 @@
       <section id="view-step-1" class="hidden space-y-4">
         <div class="bg-white rounded-3xl p-5 shadow-soft border border-slate-100 space-y-5">
 
-          <!-- บัญชี LINE ที่ใช้งาน (ดึงจาก LIFF) -->
-          <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="relative shrink-0">
-                <img id="profile-img" alt="" class="hidden w-11 h-11 rounded-full object-cover border-2 border-white shadow-sm" />
-                <div id="profile-initial" class="w-11 h-11 rounded-full bg-brand text-white font-bold flex items-center justify-center border-2 border-white shadow-sm">?</div>
-                <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-brand border-2 border-white rounded-full flex items-center justify-center">
-                  <i data-lucide="check" class="w-2.5 h-2.5 text-white stroke-[3]"></i>
-                </span>
-              </div>
-              <div class="min-w-0">
-                <p class="text-[11px] text-slate-400">บัญชี LINE ที่ใช้งาน</p>
-                <p id="profile-name" class="text-sm font-bold text-slate-800 leading-tight truncate">-</p>
-              </div>
-            </div>
-            <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-light text-brand-dark text-[10px] font-semibold">
-              <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
-              เชื่อมต่อ LINE แล้ว
-            </span>
-          </div>
-
           <!-- เบอร์โทร -->
           <div>
             <label for="phone-input" class="block text-sm font-bold text-slate-800 mb-1">
@@ -210,7 +187,7 @@
               <svg id="consent-check-icon" class="hidden w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </div>
             <p id="consent-text" class="text-xs text-slate-600 leading-relaxed">
-              ยินยอมให้เก็บชื่อ LINE เบอร์โทร และรูปใบเสร็จ เพื่อใช้สะสมแต้มและติดต่อเรื่องสิทธิประโยชน์สมาชิก
+              ยินยอมให้เก็บเบอร์โทร และรูปใบเสร็จ เพื่อใช้สะสมแต้มและติดต่อเรื่องสิทธิประโยชน์สมาชิก
             </p>
           </div>
 
@@ -309,6 +286,11 @@
               <h3 class="text-base font-bold text-slate-800">ถ่ายรูป หรือ เลือกรูปใบเสร็จ</h3>
               <p class="text-xs text-slate-400 mt-0.5">ส่งได้ครั้งละไม่เกิน 5 บิล · 1 รูป = 1 บิล</p>
             </div>
+            <!-- คำแนะนำเฉพาะ Android (โค้ดจะเปิดให้เห็นเอง) -->
+            <ol id="android-camera-hint" class="hidden text-left text-xs text-slate-700 bg-white border border-brand-100 rounded-2xl p-3.5 space-y-2">
+              <li class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-brand text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span><span>เปิด<strong>แอปกล้อง</strong>ของโทรศัพท์ แล้วถ่ายใบเสร็จให้เห็นทั้งใบ</span></li>
+              <li class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-brand text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span><span>กลับมาที่หน้านี้ แล้วกดปุ่มด้านล่างเพื่อเลือกรูป</span></li>
+            </ol>
             <div class="space-y-2.5 pt-1">
               <label for="camera-input" id="btn-camera" role="button" tabindex="0"
                 class="w-full py-3.5 min-h-[50px] rounded-2xl bg-gradient-to-r from-[#004A8C] to-[#0A6BC4] text-white font-semibold text-sm shadow-brandGlow flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer select-none">
@@ -427,10 +409,6 @@
               class="w-full py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm active:scale-[0.98] transition">
               ส่งให้เบอร์อื่น
             </button>
-            <button type="button" id="btn-close"
-              class="w-full py-2 text-xs text-slate-400 underline underline-offset-4">
-              ปิดหน้านี้
-            </button>
           </div>
         </div>
       </section>
@@ -450,31 +428,10 @@
       </button>
     </div>
 
-    <!-- ==================== กล้องในหน้าเว็บ (ใช้เฉพาะ Android) ==================== -->
-    <!-- แอป LINE บน Android เปิดกล้องจากช่องเลือกไฟล์ไม่ได้ จึงเปิดกล้องเองด้วย getUserMedia -->
-    <div id="camera-overlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col" role="dialog" aria-label="กล้องถ่ายใบเสร็จ">
-      <div class="flex items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 text-white">
-        <button type="button" id="btn-camera-close" aria-label="ปิดกล้อง"
-          class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center active:scale-95 transition">
-          <i data-lucide="x" class="w-6 h-6"></i>
-        </button>
-        <span class="text-sm font-semibold">ถ่ายให้เห็นทั้งใบ</span>
-        <span class="w-11"></span>
-      </div>
-      <div class="flex-1 relative overflow-hidden">
-        <video id="camera-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-contain"></video>
-        <p id="camera-status" class="absolute inset-0 flex items-center justify-center text-white/80 text-sm px-8 text-center">กำลังเปิดกล้อง...</p>
-      </div>
-      <div class="flex items-center justify-center px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <button type="button" id="btn-shutter" aria-label="ถ่ายรูป" disabled
-          class="w-[72px] h-[72px] rounded-full bg-white border-4 border-white/40 ring-4 ring-white/20 active:scale-90 transition disabled:opacity-40"></button>
-      </div>
-    </div>
   </div>
 
   <script>
     // ===== ตั้งค่า =====
-    const LIFF_ID = '2012958238-6ZwQXyxF';
     const API_URL = 'https://script.google.com/macros/s/AKfycbxPH01c-jC1CkSc7rMckaEooOwVJoHaCuONfN96DWjcLKcuxOxCpe4bf4IE7XY2P1JISg/exec';
     const MAX_SIDE = 1600;   // ย่อรูปด้านยาวสุดไม่เกินนี้
     const JPEG_QUALITY = 0.8;
@@ -505,15 +462,10 @@
       const res = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // กัน CORS preflight
-        body: JSON.stringify(Object.assign({ action, idToken: liff.getIDToken() }, data)),
+        body: JSON.stringify(Object.assign({ action }, data)), // ไม่ใช้ LINE login แล้ว (ADR 0008)
       });
       const json = await res.json();
-      if (!json.ok) {
-        if (String(json.error).startsWith('TOKEN')) { // token หมดอายุ → ขอใหม่
-          liff.logout(); location.reload();
-        }
-        throw new Error(json.error);
-      }
+      if (!json.ok) throw new Error(json.error);
       return json;
     }
 
@@ -851,94 +803,22 @@
     $('btn-next-same-phone').addEventListener('click', () => { clearReceiptImages(); state.firstSentImage = null; goToStep(2); });
     // ส่งให้เบอร์อื่น: ล้างทุกอย่าง ต้องใส่เบอร์และยินยอมใหม่
     $('btn-next-other-phone').addEventListener('click', () => { clearReceiptImages(); state.firstSentImage = null; resetStep1(); goToStep(1); });
-    $('btn-close').addEventListener('click', () => {
-      if (liff.isInClient()) liff.closeWindow(); else window.close();
-    });
 
-    // ---------- แสดงชื่อ/รูปโปรไฟล์ LINE ----------
-    async function loadProfile() {
-      try {
-        const profile = await liff.getProfile();
-        const name = profile.displayName || 'ผู้ใช้ LINE';
-        $('profile-name').textContent = name;
-        $('profile-initial').textContent = name.trim().charAt(0).toUpperCase() || '?';
-        if (profile.pictureUrl) {
-          $('profile-img').src = profile.pictureUrl;
-          $('profile-img').classList.remove('hidden');
-          $('profile-initial').classList.add('hidden');
-        }
-      } catch (err) {
-        $('profile-name').textContent = 'ผู้ใช้ LINE'; // ดึงโปรไฟล์ไม่ได้ ไม่เป็นไร ส่งบิลได้ตามปกติ
-      }
-    }
-
-    // ---------- กล้องในหน้าเว็บ (Android) ----------
-    // แอป LINE บน Android: ใส่ capture แล้วกดเงียบ, ไม่ใส่ก็เปิดได้แค่คลังภาพ
-    // → Android เปิดกล้องเองในหน้าเว็บ (getUserMedia) · iPhone ใช้กล้องของเครื่องผ่านช่องเลือกไฟล์ตามเดิม
-    let cameraStream = null;
-
-    async function openInPageCamera() {
-      $('err-upload').textContent = '';
-      $('camera-status').textContent = 'กำลังเปิดกล้อง...';
-      $('camera-status').classList.remove('hidden');
-      $('btn-shutter').disabled = true;
-      $('camera-overlay').classList.remove('hidden');
-      try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-          audio: false,
-        });
-        $('camera-video').srcObject = cameraStream;
-        await $('camera-video').play();
-        $('camera-status').classList.add('hidden');
-        $('btn-shutter').disabled = false;
-      } catch (err) {
-        closeInPageCamera();
-        $('err-upload').textContent = 'เปิดกล้องไม่ได้ (อาจยังไม่อนุญาตให้ LINE ใช้กล้อง) · กด "เลือกรูปจากคลังภาพ" แทนได้';
-      }
-    }
-
-    function closeInPageCamera() {
-      if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop()); // ปิดไฟกล้อง
-      cameraStream = null;
-      $('camera-video').srcObject = null;
-      $('camera-overlay').classList.add('hidden');
-    }
-
-    // จับภาพจากวิดีโอ ย่อให้ด้านยาวไม่เกิน MAX_SIDE แล้วเพิ่มเป็น 1 บิล
-    function takeInPagePhoto() {
-      const video = $('camera-video');
-      if (!video.videoWidth) return;
-      if (state.images.length >= MAX_IMAGES) {
-        closeInPageCamera();
-        $('err-upload').textContent = 'ส่งได้ครั้งละไม่เกิน ' + MAX_IMAGES + ' บิล';
-        return;
-      }
-      const scale = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.round(video.videoWidth * scale);
-      c.height = Math.round(video.videoHeight * scale);
-      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
-      const dataUrl = c.toDataURL('image/jpeg', JPEG_QUALITY);
-      state.images.push({ original: dataUrl, rotation: 0, data: dataUrl });
-      state.current = state.images.length - 1;
-      closeInPageCamera();
-      renderImages();
-    }
+    // ---------- Android: ใช้แอปกล้องของโทรศัพท์ ----------
+    // แอป LINE บน Android เปิดกล้องจากหน้าเว็บไม่ได้ (ใส่ capture แล้วกดเงียบ / ไม่ใส่ก็เปิดได้แค่คลังภาพ)
+    // → Android ซ่อนปุ่มกล้อง แล้วแนะนำให้ถ่ายด้วยแอปกล้องของโทรศัพท์ก่อน จากนั้นเลือกรูปจากคลังภาพ
+    // · iPhone เปิดกล้องของเครื่องได้ตรงๆ ใช้แบบเดิม
+    const GALLERY_PRIMARY_CLASS = 'w-full py-3.5 min-h-[50px] rounded-2xl bg-gradient-to-r from-[#004A8C] to-[#0A6BC4] text-white font-semibold text-sm shadow-brandGlow flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer select-none';
 
     function setupCameraForAndroid() {
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      const canUseCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-      if (!isAndroid) return;
-      $('camera-input').removeAttribute('capture'); // สำรอง: ถ้าใช้กล้องในหน้าไม่ได้ อย่างน้อยยังเลือกรูปได้
-      if (!canUseCamera) return;
-      ['btn-camera', 'btn-add-camera'].forEach((id) => {
-        $(id).addEventListener('click', (e) => { e.preventDefault(); openInPageCamera(); });
-      });
+      if (!/Android/i.test(navigator.userAgent)) return;
+      $('btn-camera').classList.add('hidden');
+      $('btn-add-camera').classList.add('hidden');
+      $('add-more-row').classList.replace('grid-cols-2', 'grid-cols-1');
+      $('android-camera-hint').classList.remove('hidden');
+      $('btn-gallery').className = GALLERY_PRIMARY_CLASS; // ปุ่มเลือกรูปกลายเป็นปุ่มหลัก
+      $('btn-gallery').querySelector('span').textContent = 'เลือกรูปใบเสร็จที่ถ่ายไว้';
     }
-
-    $('btn-camera-close').addEventListener('click', closeInPageCamera);
-    $('btn-shutter').addEventListener('click', takeInPagePhoto);
 
     // ---------- เริ่มต้น ----------
 
@@ -946,9 +826,7 @@
       setupCameraForAndroid();
       drawIcons();
       try {
-        await liff.init({ liffId: LIFF_ID });
-        if (!liff.isLoggedIn()) { liff.login(); return; }
-        await loadProfile();
+        // ไม่มี LINE login: เปิดหน้าแล้วกรอกเบอร์ได้เลย (ADR 0008)
         resetStep1();
         clearReceiptImages();
         goToStep(1);
