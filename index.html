@@ -1,248 +1,766 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>สะสมแต้ม</title>
-<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<style>
-  :root { --brand:#06a35a; --brand-dark:#04824a; --bg:#f4f6f5; --text:#1d2421; --muted:#6b7570; --err:#d33; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif; background:var(--bg); color:var(--text); }
-  header { background:var(--brand); color:#fff; padding:20px 20px 28px; }
-  header h1 { margin:0; font-size:20px; }
-  header p { margin:4px 0 0; opacity:.9; font-size:14px; }
-  main { padding:0 16px 32px; margin-top:-14px; }
-  .card { background:#fff; border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
-  .hidden { display:none !important; }
-  label { display:block; font-size:14px; font-weight:600; margin:14px 0 6px; }
-  input[type=text], input[type=tel] { width:100%; padding:12px; font-size:16px; border:1px solid #d5dbd8; border-radius:10px; }
-  .consent { display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--muted); margin-top:16px; font-weight:400; }
-  .consent input { margin-top:3px; }
-  button { width:100%; padding:14px; font-size:16px; font-weight:600; border:0; border-radius:10px; background:var(--brand); color:#fff; margin-top:18px; }
-  button:active { background:var(--brand-dark); }
-  button:disabled { opacity:.5; }
-  button.secondary { background:#fff; color:var(--brand); border:1px solid var(--brand); }
-  .link { background:none; color:var(--muted); font-weight:400; font-size:13px; text-decoration:underline; margin-top:10px; padding:6px; }
-  .picker { border:2px dashed #b9c7c0; border-radius:12px; padding:26px 12px; text-align:center; color:var(--muted); }
-  .picker img { max-width:100%; max-height:320px; border-radius:8px; display:block; margin:0 auto; }
-  .who { font-size:14px; color:var(--muted); margin-bottom:12px; }
-  .who b { color:var(--text); }
-  .error { color:var(--err); font-size:14px; margin-top:12px; min-height:1em; }
-  .center { text-align:center; }
-  .big { font-size:48px; }
-  /* กล่องแนะนำการถ่ายรูปบิล */
-  .guide { background:#fff8e6; border:1px solid #f0d58a; border-radius:12px; padding:12px; margin-bottom:14px; }
-  .guide-title { font-weight:700; font-size:15px; margin-bottom:10px; }
-  .guide-examples { display:flex; gap:8px; }
-  .guide-examples figure { flex:1; margin:0; text-align:center; }
-  .guide-examples svg { width:100%; height:72px; background:#eef1ef; border-radius:8px; }
-  .guide-examples figcaption { font-size:12px; margin-top:4px; }
-  .guide-examples .ok { color:var(--brand-dark); }
-  .guide-examples .bad { color:var(--err); }
-  .guide-tips { margin:10px 0 0; padding-left:20px; font-size:13px; color:var(--muted); }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>สะสมแต้ม</title>
+
+  <!-- LINE LIFF SDK -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+  <!-- ฟอนต์ Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Prompt', 'sans-serif'] },
+          colors: {
+            line: { DEFAULT: '#06C755', dark: '#00A859', light: '#E8FBF0' },
+            surface: '#F4F6F8',
+          },
+          boxShadow: {
+            soft: '0 8px 28px -4px rgba(15, 23, 42, 0.06)',
+            card: '0 4px 16px -2px rgba(15, 23, 42, 0.05)',
+            greenGlow: '0 8px 20px -4px rgba(6, 199, 85, 0.35)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- ไอคอน Lucide (ล็อกเวอร์ชันหลัก 0.x กันไอคอนเปลี่ยนชื่อ) -->
+  <script src="https://unpkg.com/lucide@0"></script>
+
+  <style>
+    /* แอนิเมชันตอนเปลี่ยนขั้น */
+    @keyframes slideInRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideInLeft  { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes popBounce {
+      0% { transform: scale(0.4); opacity: 0; }
+      65% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .anim-next { animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .anim-prev { animation: slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .anim-pop  { animation: popBounce 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-next, .anim-prev, .anim-pop { animation: none; }
+    }
+  </style>
 </head>
-<body>
-<header>
-  <h1>สะสมแต้ม</h1>
-  <p>ส่งรูปใบเสร็จเพื่อสะสมแต้ม</p>
-</header>
+<body class="bg-slate-200 text-slate-900 font-sans antialiased">
 
-<main>
-  <!-- loading -->
-  <section id="v-loading" class="card center"><p>กำลังโหลด…</p></section>
+  <div class="max-w-md mx-auto min-h-screen bg-surface shadow-2xl relative flex flex-col overflow-x-hidden">
 
-  <!-- upload: ใส่เบอร์ + รูปบิล + ยินยอม ทุกครั้ง (ไม่มีหน้าลงทะเบียน) -->
-  <section id="v-upload" class="card hidden">
-    <label for="phone" style="margin-top:0">เบอร์โทรศัพท์</label>
-    <input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="0812345678">
-    <div style="height:14px"></div>
+    <!-- ==================== หัวสีเขียว ==================== -->
+    <header class="bg-gradient-to-br from-[#06C755] to-[#00A859] text-white pt-5 pb-16 px-5 relative overflow-hidden">
+      <div class="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-white/10 pointer-events-none"></div>
 
-    <!-- ตัวอย่างรูปที่ใช้ได้ / ใช้ไม่ได้ (วาดด้วย SVG ไม่ต้องโหลดไฟล์รูป) -->
-    <div class="guide">
-      <div class="guide-title">📸 ถ่ายให้ชัด ไม่งั้นจะไม่ได้แต้ม</div>
-      <div class="guide-examples">
-        <figure>
-          <svg viewBox="0 0 60 80" aria-hidden="true">
-            <rect x="8" y="4" width="44" height="72" rx="3" fill="#fff" stroke="#9aa5a0"/>
-            <rect x="16" y="12" width="28" height="4" fill="#333"/>
-            <rect x="14" y="24" width="32" height="3" fill="#666"/>
-            <rect x="14" y="32" width="26" height="3" fill="#666"/>
-            <rect x="14" y="40" width="30" height="3" fill="#666"/>
-            <rect x="14" y="56" width="32" height="5" fill="#333"/>
-          </svg>
-          <figcaption class="ok">✅ ชัด เห็นทั้งใบ</figcaption>
-        </figure>
-        <figure>
-          <svg viewBox="0 0 60 80" aria-hidden="true">
-            <defs><filter id="blur"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
-            <g filter="url(#blur)">
-              <rect x="8" y="4" width="44" height="72" rx="3" fill="#fff" stroke="#9aa5a0"/>
-              <rect x="16" y="12" width="28" height="4" fill="#333"/>
-              <rect x="14" y="24" width="32" height="3" fill="#666"/>
-              <rect x="14" y="32" width="26" height="3" fill="#666"/>
-              <rect x="14" y="40" width="30" height="3" fill="#666"/>
-              <rect x="14" y="56" width="32" height="5" fill="#333"/>
-            </g>
-          </svg>
-          <figcaption class="bad">❌ เบลอ</figcaption>
-        </figure>
-        <figure>
-          <svg viewBox="0 0 60 80" aria-hidden="true">
-            <rect x="8" y="30" width="44" height="72" rx="3" fill="#fff" stroke="#9aa5a0"/>
-            <rect x="16" y="38" width="28" height="4" fill="#333"/>
-            <rect x="14" y="50" width="32" height="3" fill="#666"/>
-            <rect x="14" y="58" width="26" height="3" fill="#666"/>
-          </svg>
-          <figcaption class="bad">❌ ไม่ครบใบ</figcaption>
-        </figure>
+      <!-- หัวแบบทั่วไป (ขั้น 1 และหน้าส่งสำเร็จ) -->
+      <div id="header-default" class="relative z-10">
+        <h1 class="text-2xl font-bold tracking-tight leading-tight">สะสมแต้ม</h1>
+        <p class="text-xs text-emerald-50/90 mt-0.5">ส่งรูปใบเสร็จเพื่อสะสมแต้ม</p>
       </div>
-      <ul class="guide-tips">
-        <li>เห็นทั้งใบ ทั้งยอดเงินและวันที่</li>
-        <li>ตัวหนังสืออ่านออก ไม่มีแสงสะท้อน</li>
-      </ul>
+
+      <!-- หัวของขั้น 2: ปุ่มย้อนกลับ + เบอร์ที่จะได้แต้ม -->
+      <div id="header-step-2" class="hidden relative z-10">
+        <div class="flex items-start gap-3">
+          <button type="button" id="btn-back-to-1" aria-label="ย้อนกลับไปแก้ไขเบอร์โทร"
+            class="w-10 h-10 rounded-2xl bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0 active:scale-95 transition mt-0.5">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <div class="flex-1 min-w-0">
+            <h1 class="text-xl font-bold tracking-tight leading-snug">ถ่ายรูปใบเสร็จ</h1>
+            <p class="text-xs text-emerald-50/90 mt-0.5">ขั้นตอนที่ 2 จาก 2 • ส่งรูปใบเสร็จเพื่อสะสมแต้ม</p>
+          </div>
+        </div>
+        <div class="mt-4 bg-white/15 border border-white/25 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-5 h-5 rounded-full bg-white text-line-dark flex items-center justify-center shrink-0">
+              <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </span>
+            <span class="text-xs text-emerald-50 truncate">
+              เบอร์สะสมแต้ม: <strong id="header-phone-text" class="text-white font-semibold tracking-wide"></strong>
+            </span>
+          </div>
+          <button type="button" id="btn-edit-phone"
+            class="shrink-0 px-2.5 py-1 rounded-xl bg-white text-line-dark hover:bg-emerald-50 text-[11px] font-semibold active:scale-95 transition">
+            แก้ไข
+          </button>
+        </div>
+      </div>
+
+      <!-- ตัวบอกขั้น (โชว์เฉพาะขั้น 1) -->
+      <div id="step-indicator-wrap" class="hidden relative z-10 mt-5 bg-black/10 rounded-2xl p-2.5 border border-white/15">
+        <div class="grid grid-cols-2 gap-2">
+          <div id="ind-step-1" class="flex items-center justify-center gap-2 py-1.5 px-2 rounded-xl text-xs transition-all">
+            <span id="ind-num-1" class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">1</span>
+            <span>ยืนยันเบอร์โทร</span>
+          </div>
+          <div id="ind-step-2" class="flex items-center justify-center gap-2 py-1.5 px-2 rounded-xl text-xs transition-all">
+            <span id="ind-num-2" class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">2</span>
+            <span>ถ่ายรูปใบเสร็จ</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- การ์ดขาวทับขอบล่างที่ตรงของหัวเขียว (หัวไม่ทำมุมโค้ง เพื่อไม่ให้มุมโค้ง 2 ชุดชนกัน) -->
+    <main class="flex-1 px-4 -mt-10 pb-8 relative z-20">
+
+      <!-- ==================== กำลังโหลด ==================== -->
+      <section id="view-loading" class="bg-white rounded-3xl p-8 shadow-soft border border-slate-100 text-center text-sm text-slate-500">
+        <svg class="animate-spin w-6 h-6 text-line mx-auto mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+        กำลังโหลด…
+      </section>
+
+      <!-- ==================== เกิดข้อผิดพลาดร้ายแรง ==================== -->
+      <section id="view-fatal" class="hidden bg-white rounded-3xl p-6 shadow-soft border border-slate-100 text-center space-y-2">
+        <i data-lucide="alert-triangle" class="w-10 h-10 text-rose-500 mx-auto"></i>
+        <p id="fatal-msg" class="text-sm text-slate-700"></p>
+        <p class="text-xs text-slate-400">ลองปิดแล้วเปิดหน้านี้ใหม่จากเมนูในแชท LINE</p>
+      </section>
+
+      <!-- ==================== ขั้น 1: เบอร์โทร + ยินยอม ==================== -->
+      <section id="view-step-1" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-5 shadow-soft border border-slate-100 space-y-5">
+
+          <!-- บัญชี LINE ที่ใช้งาน (ดึงจาก LIFF) -->
+          <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative shrink-0">
+                <img id="profile-img" alt="" class="hidden w-11 h-11 rounded-full object-cover border-2 border-white shadow-sm" />
+                <div id="profile-initial" class="w-11 h-11 rounded-full bg-line text-white font-bold flex items-center justify-center border-2 border-white shadow-sm">?</div>
+                <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-line border-2 border-white rounded-full flex items-center justify-center">
+                  <i data-lucide="check" class="w-2.5 h-2.5 text-white stroke-[3]"></i>
+                </span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[11px] text-slate-400">บัญชี LINE ที่ใช้งาน</p>
+                <p id="profile-name" class="text-sm font-bold text-slate-800 leading-tight truncate">-</p>
+              </div>
+            </div>
+            <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-line-light text-line-dark text-[10px] font-semibold">
+              <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+              เชื่อมต่อ LINE แล้ว
+            </span>
+          </div>
+
+          <!-- เบอร์โทร -->
+          <div>
+            <label for="phone-input" class="block text-sm font-bold text-slate-800 mb-1">
+              เบอร์โทรศัพท์สำหรับสะสมแต้ม
+            </label>
+            <p class="text-[11px] text-slate-400 mb-2">ใส่เบอร์ของเพื่อนแทนได้ แต้มจะเข้าเบอร์ที่ใส่</p>
+            <div class="relative">
+              <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+              </div>
+              <input
+                type="tel"
+                inputmode="numeric"
+                autocomplete="tel"
+                id="phone-input"
+                maxlength="12"
+                placeholder="081-234-5678"
+                class="w-full pl-12 pr-11 py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-lg font-semibold tracking-wider text-slate-900 placeholder:text-slate-300 placeholder:font-normal focus:bg-white focus:outline-none focus:border-line focus:ring-4 focus:ring-line/15 transition"
+              />
+              <div id="phone-valid-icon" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-line">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <p id="phone-helper" class="text-xs text-slate-400 mt-2"></p>
+          </div>
+
+          <!-- ยินยอม PDPA (แตะได้ทั้งกล่อง) -->
+          <div
+            id="consent-card"
+            role="checkbox"
+            aria-checked="false"
+            aria-labelledby="consent-text"
+            tabindex="0"
+            class="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200/80 cursor-pointer transition select-none flex items-start gap-3.5"
+          >
+            <div id="consent-checkbox" class="mt-0.5 w-6 h-6 rounded-lg border-2 border-slate-300 bg-white flex items-center justify-center shrink-0 transition">
+              <svg id="consent-check-icon" class="hidden w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <p id="consent-text" class="text-xs text-slate-600 leading-relaxed">
+              ยินยอมให้เก็บชื่อ LINE เบอร์โทร และรูปใบเสร็จ เพื่อใช้สะสมแต้มและติดต่อเรื่องสิทธิประโยชน์สมาชิก
+            </p>
+          </div>
+
+          <!-- ปุ่มไปขั้น 2 -->
+          <div class="pt-1 space-y-2">
+            <button
+              type="button"
+              id="btn-to-step-2"
+              disabled
+              class="w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-semibold text-base flex items-center justify-center gap-2 cursor-not-allowed transition-all"
+            >
+              <span>ยืนยันและไปหน้าถ่ายรูป</span>
+              <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+            <p id="step1-hint" class="text-center text-[11px] text-slate-400"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ขั้น 2: ถ่าย/เลือกรูปใบเสร็จ ==================== -->
+      <!-- pb-24 เว้นที่ให้แถบปุ่มส่งที่ติดขอบล่าง -->
+      <section id="view-step-2" class="hidden space-y-4 pb-24">
+
+        <!-- กล่องแนะนำการถ่ายรูป (ADR 0006) -->
+        <div class="bg-[#FFFBEB] border border-[#FDE68A] rounded-3xl p-4 shadow-card space-y-3.5">
+          <h2 class="text-sm font-bold text-slate-800">📸 ถ่ายให้ชัด ไม่งั้นจะไม่ได้แต้ม</h2>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <!-- ชัด เห็นทั้งใบ -->
+            <div class="flex flex-col items-center">
+              <div class="w-full h-24 rounded-2xl bg-emerald-50/70 border-2 border-emerald-200 flex items-center justify-center p-2">
+                <svg class="w-12 h-[74px]" viewBox="0 0 56 80" fill="none" aria-hidden="true">
+                  <path d="M4 4C4 1.79 5.79 0 8 0H48C50.21 0 52 1.79 52 4V76L46 72L40 76L34 72L28 76L22 72L16 76L10 72L4 76V4Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+                  <rect x="16" y="10" width="24" height="4" rx="2" fill="#0F172A"/>
+                  <rect x="12" y="20" width="32" height="2.5" rx="1.25" fill="#CBD5E1"/>
+                  <rect x="12" y="27" width="26" height="2.5" rx="1.25" fill="#CBD5E1"/>
+                  <rect x="12" y="34" width="32" height="2.5" rx="1.25" fill="#CBD5E1"/>
+                  <line x1="10" y1="44" x2="46" y2="44" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 2"/>
+                  <rect x="12" y="51" width="16" height="4" rx="2" fill="#06C755"/>
+                  <rect x="32" y="51" width="12" height="4" rx="2" fill="#0F172A"/>
+                  <rect x="16" y="61" width="24" height="2.5" rx="1.25" fill="#94A3B8"/>
+                </svg>
+              </div>
+              <span class="mt-1.5 text-[11px] font-semibold text-emerald-700 text-center leading-tight">✅ ชัด เห็นทั้งใบ</span>
+            </div>
+
+            <!-- เบลอ -->
+            <div class="flex flex-col items-center">
+              <div class="w-full h-24 rounded-2xl bg-white/80 border border-slate-200 flex items-center justify-center p-2">
+                <svg class="w-12 h-[74px] blur-[2px] opacity-85" viewBox="0 0 56 80" fill="none" aria-hidden="true">
+                  <path d="M4 4C4 1.79 5.79 0 8 0H48C50.21 0 52 1.79 52 4V76L46 72L40 76L34 72L28 76L22 72L16 76L10 72L4 76V4Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+                  <rect x="16" y="10" width="24" height="4" rx="2" fill="#0F172A"/>
+                  <rect x="12" y="20" width="32" height="2.5" rx="1.25" fill="#94A3B8"/>
+                  <rect x="12" y="27" width="26" height="2.5" rx="1.25" fill="#94A3B8"/>
+                  <rect x="12" y="34" width="32" height="2.5" rx="1.25" fill="#94A3B8"/>
+                  <rect x="12" y="51" width="32" height="4" rx="2" fill="#0F172A"/>
+                </svg>
+              </div>
+              <span class="mt-1.5 text-[11px] font-semibold text-rose-600 text-center leading-tight">❌ เบลอ</span>
+            </div>
+
+            <!-- ไม่ครบใบ -->
+            <div class="flex flex-col items-center">
+              <div class="w-full h-24 rounded-2xl bg-white/80 border border-slate-200 flex items-end justify-center px-2 pt-2 overflow-hidden">
+                <svg class="w-12 h-14 translate-y-2" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+                  <path d="M4 4C4 1.79 5.79 0 8 0H48C50.21 0 52 1.79 52 4V56H4V4Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+                  <rect x="16" y="10" width="24" height="4" rx="2" fill="#0F172A"/>
+                  <rect x="12" y="22" width="32" height="2.5" rx="1.25" fill="#CBD5E1"/>
+                  <rect x="12" y="30" width="24" height="2.5" rx="1.25" fill="#CBD5E1"/>
+                  <rect x="12" y="38" width="30" height="2.5" rx="1.25" fill="#CBD5E1"/>
+                </svg>
+              </div>
+              <span class="mt-1.5 text-[11px] font-semibold text-rose-600 text-center leading-tight">❌ ไม่ครบใบ</span>
+            </div>
+          </div>
+
+          <ul class="text-xs text-slate-700 space-y-1 pt-0.5 pl-1">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span><span>เห็นทั้งใบ ทั้งยอดเงินและวันที่</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span><span>ตัวหนังสืออ่านออก ไม่มีแสงสะท้อน</span></li>
+          </ul>
+        </div>
+
+        <!-- ช่องเลือกไฟล์ (ซ่อน) : กล้องของมือถือ / คลังภาพ -->
+        <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" />
+        <input type="file" id="gallery-input" accept="image/*" class="hidden" />
+
+        <!-- ยังไม่มีรูป -->
+        <div id="upload-empty-state" class="bg-white rounded-3xl p-5 shadow-soft border border-slate-100">
+          <div class="rounded-2xl border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 p-5 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-white shadow-card text-line-dark flex items-center justify-center mx-auto border border-emerald-100">
+              <i data-lucide="camera" class="w-8 h-8"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-800">ถ่ายรูป หรือ เลือกรูปใบเสร็จ</h3>
+              <p class="text-xs text-slate-400 mt-0.5">ถ่ายให้เห็นชัดเจนเต็มใบ</p>
+            </div>
+            <div class="space-y-2.5 pt-1">
+              <button type="button" id="btn-camera"
+                class="w-full py-3.5 min-h-[50px] rounded-2xl bg-gradient-to-r from-[#00A859] to-[#06C755] text-white font-semibold text-sm shadow-greenGlow flex items-center justify-center gap-2 active:scale-[0.98] transition">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+                <span>เปิดกล้องถ่ายใบเสร็จ</span>
+              </button>
+              <button type="button" id="btn-gallery"
+                class="w-full py-3.5 min-h-[48px] rounded-2xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm border border-slate-200 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+                <i data-lucide="image" class="w-5 h-5 text-slate-500"></i>
+                <span>เลือกรูปจากคลังภาพ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- มีรูปแล้ว: ตรวจสอบก่อนส่ง -->
+        <div id="upload-preview-state" class="hidden bg-white rounded-3xl p-4 shadow-soft border border-slate-100 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">ตรวจสอบรูปใบเสร็จก่อนส่ง</h3>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-line-light text-line-dark text-[11px] font-semibold">
+              <span class="w-1.5 h-1.5 rounded-full bg-line"></span>
+              พร้อมส่ง
+            </span>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900/95 overflow-hidden border border-slate-200 flex items-center justify-center min-h-[280px] max-h-[340px] p-3">
+            <img id="receipt-preview-img" alt="รูปใบเสร็จที่เลือก" class="max-h-[310px] max-w-full object-contain rounded-lg" />
+          </div>
+
+          <!-- หมุน / ถ่ายใหม่ / เปลี่ยนรูป -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="btn-rotate"
+              class="py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition disabled:opacity-50">
+              <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+              <span>หมุน 90°</span>
+            </button>
+            <button type="button" id="btn-retake"
+              class="py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>ถ่ายใหม่</span>
+            </button>
+            <button type="button" id="btn-change"
+              class="py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="image" class="w-4 h-4"></i>
+              <span>เปลี่ยนรูป</span>
+            </button>
+          </div>
+
+          <!-- เตือนให้ลูกค้าเช็กเอง (ระบบไม่ได้ตรวจรูปให้) -->
+          <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/70 p-3 flex items-center gap-2.5 text-xs text-emerald-800">
+            <span class="w-5 h-5 rounded-full bg-line text-white flex items-center justify-center shrink-0">
+              <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+            </span>
+            <span class="font-medium">ก่อนส่ง เช็กว่าเห็นยอดเงินและวันที่บนใบเสร็จชัดเจน</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ขั้น 3: ส่งสำเร็จ ==================== -->
+      <section id="view-step-3" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-6 shadow-soft border border-slate-100 text-center space-y-5">
+          <div class="w-20 h-20 rounded-full bg-line-light text-line flex items-center justify-center mx-auto anim-pop">
+            <i data-lucide="check-circle-2" class="w-12 h-12 stroke-[2.2]"></i>
+          </div>
+
+          <div class="space-y-1.5">
+            <h2 class="text-xl font-bold text-slate-900">ส่งใบเสร็จเรียบร้อยแล้ว!</h2>
+            <p class="text-xs text-slate-500 leading-relaxed max-w-[280px] mx-auto">
+              ทีมงานได้รับรูปแล้ว จะตรวจสอบและบันทึกแต้มให้ค่ะ
+            </p>
+          </div>
+
+          <!-- สรุปสิ่งที่ส่ง -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4 text-left">
+            <div class="flex items-center gap-3.5">
+              <img id="success-thumb-img" alt="ใบเสร็จที่ส่ง" class="w-14 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0" />
+              <div class="min-w-0 flex-1 space-y-2 text-xs">
+                <span class="inline-block px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-semibold">รอตรวจสอบแต้ม</span>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">เบอร์สะสมแต้ม</span>
+                  <span id="success-phone" class="font-bold text-slate-800"></span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">เวลาที่ส่ง</span>
+                  <span id="success-time" class="font-medium text-slate-700"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-2">
+            <button type="button" id="btn-next-same-phone"
+              class="w-full py-4 rounded-2xl bg-line hover:bg-line-dark text-white font-semibold text-sm shadow-greenGlow flex items-center justify-center gap-2 active:scale-[0.98] transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>ส่งใบถัดไป (เบอร์เดิม)</span>
+            </button>
+            <button type="button" id="btn-next-other-phone"
+              class="w-full py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm active:scale-[0.98] transition">
+              ส่งให้เบอร์อื่น
+            </button>
+            <button type="button" id="btn-close"
+              class="w-full py-2 text-xs text-slate-400 underline underline-offset-4">
+              ปิดหน้านี้
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== แถบปุ่มส่ง ติดขอบล่าง (โชว์เฉพาะขั้น 2) ==================== -->
+    <div id="sticky-submit-bar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] z-30">
+      <p id="err-upload" class="text-center text-xs text-rose-600 font-medium mb-2 empty:hidden"></p>
+      <button type="button" id="btn-submit-receipt" disabled
+        class="w-full py-4 min-h-[52px] rounded-2xl bg-slate-200 text-slate-400 font-semibold text-base flex items-center justify-center gap-2 cursor-not-allowed transition-all">
+        <span id="submit-text">ส่งใบเสร็จสะสมแต้ม</span>
+        <svg id="submit-spinner" class="hidden animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+      </button>
     </div>
+  </div>
 
-    <label class="picker" for="file" id="picker">
-      <div id="picker-empty"><div class="big">📷</div>แตะเพื่อถ่ายรูป / เลือกรูปใบเสร็จ</div>
-      <img id="preview" class="hidden" alt="ตัวอย่างใบเสร็จ">
-    </label>
-    <input id="file" type="file" accept="image/*" class="hidden">
-    <label class="consent">
-      <input id="consent" type="checkbox">
-      <span>ยินยอมให้เก็บชื่อ LINE เบอร์โทร และรูปใบเสร็จ เพื่อใช้สะสมแต้มและติดต่อเรื่องสิทธิประโยชน์สมาชิก</span>
-    </label>
-    <button id="btn-send" disabled>ส่งใบเสร็จ</button>
-    <div class="error" id="err-upload"></div>
-  </section>
+  <script>
+    // ===== ตั้งค่า =====
+    const LIFF_ID = '2012958238-6ZwQXyxF';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxPH01c-jC1CkSc7rMckaEooOwVJoHaCuONfN96DWjcLKcuxOxCpe4bf4IE7XY2P1JISg/exec';
+    const MAX_SIDE = 1600;   // ย่อรูปด้านยาวสุดไม่เกินนี้
+    const JPEG_QUALITY = 0.8;
 
-  <!-- success -->
-  <section id="v-success" class="card center hidden">
-    <div class="big">✅</div>
-    <h3>ส่งใบเสร็จเรียบร้อย</h3>
-    <p style="color:var(--muted)">ทีมงานจะบันทึกแต้มให้ค่ะ</p>
-    <button id="btn-more" class="secondary">ส่งบิลเพิ่ม</button>
-    <button id="btn-close">ปิดหน้านี้</button>
-  </section>
+    const $ = (id) => document.getElementById(id);
 
-  <!-- fatal -->
-  <section id="v-fatal" class="card center hidden">
-    <p id="fatal-msg"></p>
-  </section>
-</main>
+    // สถานะของหน้า (เก็บไว้ที่เดียว)
+    const state = {
+      currentStep: 0,
+      phoneRaw: '',          // เบอร์ตัวเลขล้วน เช่น 0812345678
+      phoneFormatted: '',    // เบอร์ที่โชว์ เช่น 081-234-5678
+      consentAccepted: false,
+      imageOriginal: null,   // รูปที่ย่อแล้ว ยังไม่หมุน (data URL แบบ JPEG)
+      rotationDeg: 0,        // หมุนไปกี่องศาแล้ว (0/90/180/270)
+      imageData: null,       // รูปที่จะส่งจริง (หมุนแล้ว)
+    };
 
-<script>
-  // ===== ตั้งค่า =====
-  const LIFF_ID = '2012958238-6ZwQXyxF';
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxPH01c-jC1CkSc7rMckaEooOwVJoHaCuONfN96DWjcLKcuxOxCpe4bf4IE7XY2P1JISg/exec';
-  const MAX_SIDE = 1600;   // ย่อรูปด้านยาวสุดไม่เกินนี้
-  const JPEG_QUALITY = 0.8;
+    // วาดไอคอน Lucide (ถ้าโหลดสคริปต์ไอคอนไม่ได้ หน้ายังใช้ได้ แค่ไม่มีไอคอน)
+    function drawIcons() {
+      if (window.lucide) lucide.createIcons();
+    }
 
-  const $ = (id) => document.getElementById(id);
-  let imageData = null;
-
-  function show(view) {
-    ['loading', 'upload', 'success', 'fatal'].forEach(v =>
-      $('v-' + v).classList.toggle('hidden', v !== view));
-  }
-
-  async function api(action, data = {}) {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // กัน CORS preflight
-      body: JSON.stringify(Object.assign({ action, idToken: liff.getIDToken() }, data)),
-    });
-    const json = await res.json();
-    if (!json.ok) {
-      if (String(json.error).startsWith('TOKEN')) { // token หมดอายุ → ขอใหม่
-        liff.logout(); location.reload();
+    // ---------- เรียก Apps Script ----------
+    async function api(action, data = {}) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // กัน CORS preflight
+        body: JSON.stringify(Object.assign({ action, idToken: liff.getIDToken() }, data)),
+      });
+      const json = await res.json();
+      if (!json.ok) {
+        if (String(json.error).startsWith('TOKEN')) { // token หมดอายุ → ขอใหม่
+          liff.logout(); location.reload();
+        }
+        throw new Error(json.error);
       }
-      throw new Error(json.error);
+      return json;
     }
-    return json;
-  }
 
-  // ล้างฟอร์มทุกครั้ง: บิลแต่ละใบอาจเป็นเบอร์ของคนละคน (เช่น ส่งแทนเพื่อน) จึงไม่จำเบอร์เดิม
-  function resetUpload() {
-    $('phone').value = '';
-    $('consent').checked = false;
-    imageData = null;
-    $('file').value = '';
-    $('preview').classList.add('hidden');
-    $('picker-empty').classList.remove('hidden');
-    $('btn-send').disabled = true;
-    $('err-upload').textContent = '';
-  }
+    // ---------- ขั้น 1: เบอร์โทร ----------
+    // จัดรูปแบบเบอร์เป็น 081-234-5678 ระหว่างพิมพ์
+    function handlePhoneInput(input) {
+      const digits = input.value.replace(/\D/g, '').slice(0, 10);
+      state.phoneRaw = digits;
+      if (digits.length > 6) input.value = digits.slice(0, 3) + '-' + digits.slice(3, 6) + '-' + digits.slice(6);
+      else if (digits.length > 3) input.value = digits.slice(0, 3) + '-' + digits.slice(3);
+      else input.value = digits;
+      state.phoneFormatted = input.value;
+      validateStep1();
+    }
 
-  // ย่อ + แปลงเป็น JPEG เพื่อลดขนาดก่อนอัปโหลด
-  function compress(file) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * scale);
-        c.height = Math.round(img.height * scale);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(img.src);
-        resolve(c.toDataURL('image/jpeg', JPEG_QUALITY));
-      };
-      img.onerror = () => reject(new Error('เปิดไฟล์รูปไม่ได้ ลองเลือกรูปอื่น'));
-      img.src = URL.createObjectURL(file);
+    function setConsent(accepted) {
+      state.consentAccepted = accepted;
+      const card = $('consent-card');
+      card.setAttribute('aria-checked', String(accepted));
+      card.classList.toggle('bg-slate-50', !accepted);
+      card.classList.toggle('border-slate-200/80', !accepted);
+      card.classList.toggle('bg-line-light', accepted);
+      card.classList.toggle('border-line', accepted);
+      $('consent-checkbox').classList.toggle('border-slate-300', !accepted);
+      $('consent-checkbox').classList.toggle('bg-white', !accepted);
+      $('consent-checkbox').classList.toggle('border-line', accepted);
+      $('consent-checkbox').classList.toggle('bg-line', accepted);
+      $('consent-check-icon').classList.toggle('hidden', !accepted);
+      validateStep1();
+    }
+
+    // ข้อความใต้ช่องเบอร์ (สีตามสถานะ)
+    function setPhoneHelper(colorClass, text) {
+      $('phone-helper').className = 'text-xs mt-2 ' + colorClass;
+      $('phone-helper').textContent = text;
+    }
+
+    function validateStep1() {
+      const input = $('phone-input');
+      const phone = state.phoneRaw;
+      const isPhoneValid = /^0\d{9}$/.test(phone);
+
+      input.classList.remove('border-slate-200', 'border-rose-400', 'border-amber-400', 'border-line');
+      $('phone-valid-icon').classList.toggle('hidden', !isPhoneValid);
+
+      if (phone.length === 0) {
+        input.classList.add('border-slate-200');
+        setPhoneHelper('text-slate-400', 'กรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 0');
+      } else if (!phone.startsWith('0')) {
+        input.classList.add('border-rose-400');
+        setPhoneHelper('text-rose-500 font-medium', 'เบอร์โทรศัพท์ต้องขึ้นต้นด้วยเลข 0');
+      } else if (!isPhoneValid) {
+        input.classList.add('border-amber-400');
+        setPhoneHelper('text-amber-600', 'กรอกอีก ' + (10 - phone.length) + ' หลัก');
+      } else {
+        input.classList.add('border-line');
+        setPhoneHelper('text-emerald-600 font-medium', 'เบอร์โทรศัพท์ถูกต้อง');
+      }
+
+      // ปุ่มไปขั้น 2 กดได้เมื่อเบอร์ถูก + ติ๊กยินยอมแล้ว
+      const ready = isPhoneValid && state.consentAccepted;
+      const btn = $('btn-to-step-2');
+      btn.disabled = !ready;
+      btn.className = ready
+        ? 'w-full py-4 rounded-2xl bg-line hover:bg-line-dark text-white font-semibold text-base shadow-greenGlow flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer'
+        : 'w-full py-4 rounded-2xl bg-slate-200 text-slate-400 font-semibold text-base flex items-center justify-center gap-2 cursor-not-allowed transition-all';
+
+      const hint = $('step1-hint');
+      hint.classList.toggle('hidden', ready);
+      if (!isPhoneValid && !state.consentAccepted) hint.textContent = 'กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก และกดยินยอมเพื่อดำเนินการต่อ';
+      else if (!isPhoneValid) hint.textContent = 'กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก';
+      else hint.textContent = 'กรุณาติ๊กยินยอมเงื่อนไขด้านบนเพื่อดำเนินการต่อ';
+    }
+
+    // ล้างเบอร์ + ยินยอม (ใช้ตอน "ส่งให้เบอร์อื่น" เพราะแต่ละเบอร์ต้องยินยอมใหม่ ADR 0007)
+    function resetStep1() {
+      $('phone-input').value = '';
+      state.phoneRaw = '';
+      state.phoneFormatted = '';
+      setConsent(false);
+    }
+
+    // ---------- เปลี่ยนขั้น ----------
+    function showView(viewId) {
+      ['view-loading', 'view-fatal', 'view-step-1', 'view-step-2', 'view-step-3'].forEach((id) => {
+        $(id).classList.add('hidden');
+        $(id).classList.remove('anim-next', 'anim-prev');
+      });
+      $(viewId).classList.remove('hidden');
+    }
+
+    function goToStep(targetStep) {
+      const animClass = targetStep >= state.currentStep ? 'anim-next' : 'anim-prev';
+      state.currentStep = targetStep;
+      showView('view-step-' + targetStep);
+      $('view-step-' + targetStep).classList.add(animClass);
+
+      // ขั้น 2 ใช้หัวของตัวเอง (ปุ่มย้อนกลับ + เบอร์) และมีแถบปุ่มส่งติดขอบล่าง
+      $('header-default').classList.toggle('hidden', targetStep === 2);
+      $('header-step-2').classList.toggle('hidden', targetStep !== 2);
+      $('sticky-submit-bar').classList.toggle('hidden', targetStep !== 2);
+      $('step-indicator-wrap').classList.toggle('hidden', targetStep !== 1);
+      if (targetStep === 1) updateStepIndicators(1);
+      if (targetStep === 2) $('header-phone-text').textContent = state.phoneFormatted;
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      drawIcons();
+    }
+
+    const PILL_ACTIVE = 'flex items-center justify-center gap-2 py-1.5 px-2 rounded-xl bg-white text-emerald-700 font-semibold text-xs shadow-sm transition-all';
+    const PILL_IDLE = 'flex items-center justify-center gap-2 py-1.5 px-2 rounded-xl text-emerald-50 font-medium text-xs transition-all';
+    const NUM_ACTIVE = 'w-5 h-5 rounded-full bg-line text-white flex items-center justify-center text-[11px] font-bold';
+    const NUM_IDLE = 'w-5 h-5 rounded-full bg-white/25 text-white flex items-center justify-center text-[11px] font-bold';
+
+    function updateStepIndicators(step) {
+      $('ind-step-1').className = step === 1 ? PILL_ACTIVE : PILL_IDLE;
+      $('ind-num-1').className = step === 1 ? NUM_ACTIVE : NUM_IDLE;
+      $('ind-num-1').textContent = step === 1 ? '1' : '✓';
+      $('ind-step-2').className = step === 2 ? PILL_ACTIVE : PILL_IDLE;
+      $('ind-num-2').className = step === 2 ? NUM_ACTIVE : NUM_IDLE;
+    }
+
+    // ---------- ขั้น 2: รูปใบเสร็จ ----------
+    // ย่อ + แปลงเป็น JPEG เพื่อลดขนาดก่อนอัปโหลด
+    function compress(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(img.src);
+          resolve(c.toDataURL('image/jpeg', JPEG_QUALITY));
+        };
+        img.onerror = () => reject(new Error('เปิดไฟล์รูปไม่ได้ ลองเลือกรูปอื่น'));
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    // หมุนรูปจริง (ไม่ใช่แค่หมุนที่หน้าจอ) เพื่อให้รูปที่ CS เห็นตั้งตรง
+    function rotateImage(dataUrl, deg) {
+      if (deg === 0) return Promise.resolve(dataUrl);
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const sideways = deg === 90 || deg === 270; // หมุนข้าง = สลับกว้างกับสูง
+          const c = document.createElement('canvas');
+          c.width = sideways ? img.height : img.width;
+          c.height = sideways ? img.width : img.height;
+          const ctx = c.getContext('2d');
+          ctx.translate(c.width / 2, c.height / 2);
+          ctx.rotate(deg * Math.PI / 180);
+          ctx.drawImage(img, -img.width / 2, -img.height / 2);
+          resolve(c.toDataURL('image/jpeg', JPEG_QUALITY));
+        };
+        img.onerror = () => reject(new Error('หมุนรูปไม่ได้ ลองถ่ายใหม่'));
+        img.src = dataUrl;
+      });
+    }
+
+    async function handleImageSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      $('err-upload').textContent = '';
+      try {
+        setReceiptImage(await compress(file));
+      } catch (err) {
+        $('err-upload').textContent = err.message;
+      }
+    }
+
+    // หมุนทีละ 90° โดยหมุนจากรูปต้นฉบับเสมอ (รูปไม่เสื่อมลงเรื่อยๆ ตอนกดหมุนหลายรอบ)
+    async function rotateReceipt() {
+      if (!state.imageOriginal) return;
+      $('btn-rotate').disabled = true;
+      setSubmitEnabled(false);
+      try {
+        state.rotationDeg = (state.rotationDeg + 90) % 360;
+        state.imageData = await rotateImage(state.imageOriginal, state.rotationDeg);
+        $('receipt-preview-img').src = state.imageData;
+      } catch (err) {
+        $('err-upload').textContent = err.message;
+      } finally {
+        $('btn-rotate').disabled = false;
+        setSubmitEnabled(true);
+      }
+    }
+
+    function setSubmitEnabled(enabled) {
+      const btn = $('btn-submit-receipt');
+      btn.disabled = !enabled;
+      btn.className = enabled
+        ? 'w-full py-4 min-h-[52px] rounded-2xl bg-gradient-to-r from-[#00A859] to-[#06C755] text-white font-semibold text-base shadow-greenGlow flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer'
+        : 'w-full py-4 min-h-[52px] rounded-2xl bg-slate-200 text-slate-400 font-semibold text-base flex items-center justify-center gap-2 cursor-not-allowed transition-all';
+    }
+
+    function setReceiptImage(dataUrl) {
+      state.imageOriginal = dataUrl;
+      state.rotationDeg = 0;
+      state.imageData = dataUrl;
+      $('receipt-preview-img').src = dataUrl;
+      $('upload-empty-state').classList.add('hidden');
+      $('upload-preview-state').classList.remove('hidden');
+      setSubmitEnabled(true);
+    }
+
+    function clearReceiptImage() {
+      state.imageOriginal = null;
+      state.rotationDeg = 0;
+      state.imageData = null;
+      $('camera-input').value = '';
+      $('gallery-input').value = '';
+      $('receipt-preview-img').removeAttribute('src');
+      $('upload-preview-state').classList.add('hidden');
+      $('upload-empty-state').classList.remove('hidden');
+      $('err-upload').textContent = '';
+      setSubmitEnabled(false);
+    }
+
+    // ---------- ส่งใบเสร็จ ----------
+    async function submitReceipt() {
+      if (!state.imageData) return;
+      $('err-upload').textContent = '';
+      setSubmitEnabled(false);
+      $('submit-text').textContent = 'กำลังส่งใบเสร็จ...';
+      $('submit-spinner').classList.remove('hidden');
+      try {
+        await api('receipt', { phone: state.phoneRaw, consent: state.consentAccepted, image: state.imageData });
+        showSuccess();
+      } catch (err) {
+        $('err-upload').textContent = err.message;
+        setSubmitEnabled(true);
+      } finally {
+        $('submit-text').textContent = 'ส่งใบเสร็จสะสมแต้ม';
+        $('submit-spinner').classList.add('hidden');
+      }
+    }
+
+    function showSuccess() {
+      $('success-phone').textContent = state.phoneFormatted;
+      $('success-time').textContent = new Date().toLocaleString('th-TH', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      }) + ' น.';
+      $('success-thumb-img').src = state.imageData;
+      goToStep(3);
+    }
+
+    // ---------- ผูกปุ่ม ----------
+    $('phone-input').addEventListener('input', (e) => handlePhoneInput(e.target));
+    $('consent-card').addEventListener('click', () => setConsent(!state.consentAccepted));
+    $('consent-card').addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setConsent(!state.consentAccepted); }
     });
-  }
+    $('btn-to-step-2').addEventListener('click', () => goToStep(2));
+    $('btn-back-to-1').addEventListener('click', () => goToStep(1));
+    $('btn-edit-phone').addEventListener('click', () => goToStep(1)); // แก้เบอร์ที่ขั้น 1 (รูปที่เลือกไว้ยังอยู่)
+    $('btn-camera').addEventListener('click', () => $('camera-input').click());
+    $('btn-gallery').addEventListener('click', () => $('gallery-input').click());
+    $('btn-retake').addEventListener('click', () => $('camera-input').click());
+    $('btn-change').addEventListener('click', () => $('gallery-input').click());
+    $('btn-rotate').addEventListener('click', rotateReceipt);
+    $('camera-input').addEventListener('change', handleImageSelected);
+    $('gallery-input').addEventListener('change', handleImageSelected);
+    $('btn-submit-receipt').addEventListener('click', submitReceipt);
+    // ส่งใบถัดไปให้เบอร์เดิม: เก็บเบอร์ + การยินยอมไว้ ล้างแค่รูป
+    $('btn-next-same-phone').addEventListener('click', () => { clearReceiptImage(); goToStep(2); });
+    // ส่งให้เบอร์อื่น: ล้างทุกอย่าง ต้องใส่เบอร์และยินยอมใหม่
+    $('btn-next-other-phone').addEventListener('click', () => { clearReceiptImage(); resetStep1(); goToStep(1); });
+    $('btn-close').addEventListener('click', () => {
+      if (liff.isInClient()) liff.closeWindow(); else window.close();
+    });
 
-  $('file').addEventListener('change', async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    $('err-upload').textContent = '';
-    try {
-      imageData = await compress(f);
-      $('preview').src = imageData;
-      $('preview').classList.remove('hidden');
-      $('picker-empty').classList.add('hidden');
-      $('btn-send').disabled = false;
-    } catch (err) {
-      $('err-upload').textContent = err.message;
+    // ---------- แสดงชื่อ/รูปโปรไฟล์ LINE ----------
+    async function loadProfile() {
+      try {
+        const profile = await liff.getProfile();
+        const name = profile.displayName || 'ผู้ใช้ LINE';
+        $('profile-name').textContent = name;
+        $('profile-initial').textContent = name.trim().charAt(0).toUpperCase() || '?';
+        if (profile.pictureUrl) {
+          $('profile-img').src = profile.pictureUrl;
+          $('profile-img').classList.remove('hidden');
+          $('profile-initial').classList.add('hidden');
+        }
+      } catch (err) {
+        $('profile-name').textContent = 'ผู้ใช้ LINE'; // ดึงโปรไฟล์ไม่ได้ ไม่เป็นไร ส่งบิลได้ตามปกติ
+      }
     }
-  });
 
-  $('btn-send').addEventListener('click', async () => {
-    const btn = $('btn-send');
-    const phone = $('phone').value.replace(/\D/g, '');
-    // ตรวจก่อนส่ง ลูกค้าจะได้รู้ทันทีไม่ต้องรอเซิร์ฟเวอร์ (เซิร์ฟเวอร์ตรวจซ้ำอีกรอบ)
-    if (!/^0\d{8,9}$/.test(phone)) { $('err-upload').textContent = 'กรุณาใส่เบอร์โทรให้ถูกต้อง (เช่น 0812345678)'; return; }
-    if (!$('consent').checked) { $('err-upload').textContent = 'กรุณาติ๊กยินยอมการเก็บข้อมูล'; return; }
-    $('err-upload').textContent = '';
-    btn.disabled = true; btn.textContent = 'กำลังส่ง…';
-    try {
-      await api('receipt', { phone: phone, consent: true, image: imageData });
-      show('success');
-    } catch (err) {
-      $('err-upload').textContent = err.message;
-      btn.disabled = false;
-    } finally {
-      btn.textContent = 'ส่งใบเสร็จ';
-    }
-  });
-
-  $('btn-more').addEventListener('click', () => { resetUpload(); show('upload'); });
-  $('btn-close').addEventListener('click', () => {
-    if (liff.isInClient()) liff.closeWindow(); else window.close();
-  });
-
-  (async function main() {
-    try {
-      await liff.init({ liffId: LIFF_ID });
-      if (!liff.isLoggedIn()) { liff.login(); return; }
-      resetUpload();
-      show('upload');
-    } catch (err) {
-      $('fatal-msg').textContent = 'เกิดข้อผิดพลาด: ' + err.message;
-      show('fatal');
-    }
-  })();
-</script>
+    // ---------- เริ่มต้น ----------
+    (async function main() {
+      drawIcons();
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) { liff.login(); return; }
+        await loadProfile();
+        resetStep1();
+        clearReceiptImage();
+        goToStep(1);
+      } catch (err) {
+        $('fatal-msg').textContent = 'เกิดข้อผิดพลาด: ' + err.message;
+        showView('view-fatal');
+        drawIcons();
+      }
+    })();
+  </script>
 </body>
 </html>
