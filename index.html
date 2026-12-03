@@ -804,14 +804,26 @@
     // ส่งให้เบอร์อื่น: ล้างทุกอย่าง ต้องใส่เบอร์และยินยอมใหม่
     $('btn-next-other-phone').addEventListener('click', () => { clearReceiptImages(); state.firstSentImage = null; resetStep1(); goToStep(1); });
 
-    // ---------- Android: ใช้แอปกล้องของโทรศัพท์ ----------
+    // ---------- Android ในแอป LINE ----------
     // แอป LINE บน Android เปิดกล้องจากหน้าเว็บไม่ได้ (ใส่ capture แล้วกดเงียบ / ไม่ใส่ก็เปิดได้แค่คลังภาพ)
-    // → Android ซ่อนปุ่มกล้อง แล้วแนะนำให้ถ่ายด้วยแอปกล้องของโทรศัพท์ก่อน จากนั้นเลือกรูปจากคลังภาพ
-    // · iPhone เปิดกล้องของเครื่องได้ตรงๆ ใช้แบบเดิม
+    // → ① ส่งหน้าไปเปิดใน Chrome ตั้งแต่แรก (LINE รองรับ ?openExternalBrowser=1) ใน Chrome ปุ่มกล้องใช้ได้ปกติ
+    // → ② ถ้า LINE ไม่ยอมส่งออก (หน้าโหลดกลับมาพร้อม openExternalBrowser แล้วยังอยู่ใน LINE)
+    //      ซ่อนปุ่มกล้อง แนะนำให้ถ่ายด้วยแอปกล้องก่อนแล้วเลือกรูป
+    // · iPhone และ Chrome บน Android เปิดกล้องได้ตรงๆ ใช้แบบเดิม
+    const IS_ANDROID_IN_LINE = /Android/i.test(navigator.userAgent) && /Line\//i.test(navigator.userAgent);
+
+    // คืน true ถ้ากำลังส่งหน้าไป Chrome (ไม่ต้องเริ่มหน้าต่อ)
+    function openInChromeIfAndroidLine() {
+      if (!IS_ANDROID_IN_LINE) return false;
+      if (location.search.includes('openExternalBrowser=1')) return false; // ส่งไปแล้วรอบหนึ่ง กันวนซ้ำ
+      const joiner = location.search ? '&' : '?';
+      location.replace(location.pathname + location.search + joiner + 'openExternalBrowser=1' + location.hash);
+      return true;
+    }
     const GALLERY_PRIMARY_CLASS = 'w-full py-3.5 min-h-[50px] rounded-2xl bg-gradient-to-r from-[#004A8C] to-[#0A6BC4] text-white font-semibold text-sm shadow-brandGlow flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer select-none';
 
     function setupCameraForAndroid() {
-      if (!/Android/i.test(navigator.userAgent)) return;
+      if (!IS_ANDROID_IN_LINE) return;
       $('btn-camera').classList.add('hidden');
       $('btn-add-camera').classList.add('hidden');
       $('add-more-row').classList.replace('grid-cols-2', 'grid-cols-1');
@@ -823,6 +835,7 @@
     // ---------- เริ่มต้น ----------
 
     (async function main() {
+      if (openInChromeIfAndroidLine()) return; // หน้าโหลดค้างไว้ที่ "กำลังโหลด" ระหว่างเปิด Chrome
       setupCameraForAndroid();
       drawIcons();
       try {
