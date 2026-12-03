@@ -449,6 +449,27 @@
         </svg>
       </button>
     </div>
+
+    <!-- ==================== กล้องในหน้าเว็บ (ใช้เฉพาะ Android) ==================== -->
+    <!-- แอป LINE บน Android เปิดกล้องจากช่องเลือกไฟล์ไม่ได้ จึงเปิดกล้องเองด้วย getUserMedia -->
+    <div id="camera-overlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col" role="dialog" aria-label="กล้องถ่ายใบเสร็จ">
+      <div class="flex items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 text-white">
+        <button type="button" id="btn-camera-close" aria-label="ปิดกล้อง"
+          class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center active:scale-95 transition">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <span class="text-sm font-semibold">ถ่ายให้เห็นทั้งใบ</span>
+        <span class="w-11"></span>
+      </div>
+      <div class="flex-1 relative overflow-hidden">
+        <video id="camera-video" autoplay playsinline muted class="absolute inset-0 w-full h-full object-contain"></video>
+        <p id="camera-status" class="absolute inset-0 flex items-center justify-center text-white/80 text-sm px-8 text-center">กำลังเปิดกล้อง...</p>
+      </div>
+      <div class="flex items-center justify-center px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <button type="button" id="btn-shutter" aria-label="ถ่ายรูป" disabled
+          class="w-[72px] h-[72px] rounded-full bg-white border-4 border-white/40 ring-4 ring-white/20 active:scale-90 transition disabled:opacity-40"></button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -851,15 +872,78 @@
       }
     }
 
-    // ---------- เริ่มต้น ----------
-    // Android: แอป LINE เปิดกล้องตรงๆ จาก capture="environment" ไม่ได้ (กดแล้วเงียบ)
-    // → เอา capture ออก ให้ Android แสดงตัวเลือก "กล้อง / ไฟล์" แทน · iPhone ยังเปิดกล้องตรงได้ตามเดิม
-    function fixCameraForAndroid() {
-      if (/Android/i.test(navigator.userAgent)) $('camera-input').removeAttribute('capture');
+    // ---------- กล้องในหน้าเว็บ (Android) ----------
+    // แอป LINE บน Android: ใส่ capture แล้วกดเงียบ, ไม่ใส่ก็เปิดได้แค่คลังภาพ
+    // → Android เปิดกล้องเองในหน้าเว็บ (getUserMedia) · iPhone ใช้กล้องของเครื่องผ่านช่องเลือกไฟล์ตามเดิม
+    let cameraStream = null;
+
+    async function openInPageCamera() {
+      $('err-upload').textContent = '';
+      $('camera-status').textContent = 'กำลังเปิดกล้อง...';
+      $('camera-status').classList.remove('hidden');
+      $('btn-shutter').disabled = true;
+      $('camera-overlay').classList.remove('hidden');
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
+        $('camera-video').srcObject = cameraStream;
+        await $('camera-video').play();
+        $('camera-status').classList.add('hidden');
+        $('btn-shutter').disabled = false;
+      } catch (err) {
+        closeInPageCamera();
+        $('err-upload').textContent = 'เปิดกล้องไม่ได้ (อาจยังไม่อนุญาตให้ LINE ใช้กล้อง) · กด "เลือกรูปจากคลังภาพ" แทนได้';
+      }
     }
 
+    function closeInPageCamera() {
+      if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop()); // ปิดไฟกล้อง
+      cameraStream = null;
+      $('camera-video').srcObject = null;
+      $('camera-overlay').classList.add('hidden');
+    }
+
+    // จับภาพจากวิดีโอ ย่อให้ด้านยาวไม่เกิน MAX_SIDE แล้วเพิ่มเป็น 1 บิล
+    function takeInPagePhoto() {
+      const video = $('camera-video');
+      if (!video.videoWidth) return;
+      if (state.images.length >= MAX_IMAGES) {
+        closeInPageCamera();
+        $('err-upload').textContent = 'ส่งได้ครั้งละไม่เกิน ' + MAX_IMAGES + ' บิล';
+        return;
+      }
+      const scale = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(video.videoWidth * scale);
+      c.height = Math.round(video.videoHeight * scale);
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', JPEG_QUALITY);
+      state.images.push({ original: dataUrl, rotation: 0, data: dataUrl });
+      state.current = state.images.length - 1;
+      closeInPageCamera();
+      renderImages();
+    }
+
+    function setupCameraForAndroid() {
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      const canUseCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      if (!isAndroid) return;
+      $('camera-input').removeAttribute('capture'); // สำรอง: ถ้าใช้กล้องในหน้าไม่ได้ อย่างน้อยยังเลือกรูปได้
+      if (!canUseCamera) return;
+      ['btn-camera', 'btn-add-camera'].forEach((id) => {
+        $(id).addEventListener('click', (e) => { e.preventDefault(); openInPageCamera(); });
+      });
+    }
+
+    $('btn-camera-close').addEventListener('click', closeInPageCamera);
+    $('btn-shutter').addEventListener('click', takeInPagePhoto);
+
+    // ---------- เริ่มต้น ----------
+
     (async function main() {
-      fixCameraForAndroid();
+      setupCameraForAndroid();
       drawIcons();
       try {
         await liff.init({ liffId: LIFF_ID });
