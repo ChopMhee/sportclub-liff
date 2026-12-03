@@ -852,7 +852,14 @@
     }
 
     // ---------- เริ่มต้น ----------
+    // Android: แอป LINE เปิดกล้องตรงๆ จาก capture="environment" ไม่ได้ (กดแล้วเงียบ)
+    // → เอา capture ออก ให้ Android แสดงตัวเลือก "กล้อง / ไฟล์" แทน · iPhone ยังเปิดกล้องตรงได้ตามเดิม
+    function fixCameraForAndroid() {
+      if (/Android/i.test(navigator.userAgent)) $('camera-input').removeAttribute('capture');
+    }
+
     (async function main() {
+      fixCameraForAndroid();
       drawIcons();
       try {
         await liff.init({ liffId: LIFF_ID });
